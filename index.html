@@ -1,0 +1,913 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Studiengang-Kompass | Rolf Demir</title>
+  <meta name="description" content="Finde mit 5 kurzen Fragen heraus, welcher Studiengang am besten zu dir passt.">
+
+  <style>
+    :root {
+      --bg: #080914;
+      --text: #f7f7fb;
+      --muted: rgba(247, 247, 251, 0.72);
+      --line: rgba(255, 255, 255, 0.16);
+      --soft: rgba(255, 255, 255, 0.08);
+      --soft-strong: rgba(255, 255, 255, 0.14);
+      --accent: #8cffd2;
+      --accent2: #ff7ad9;
+      --accent3: #7aa8ff;
+      --dark: #06110e;
+      --shadow: 0 24px 80px rgba(0, 0, 0, 0.42);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 18%, rgba(140, 255, 210, 0.29), transparent 28%),
+        radial-gradient(circle at 86% 12%, rgba(255, 122, 217, 0.25), transparent 31%),
+        radial-gradient(circle at 62% 92%, rgba(122, 168, 255, 0.28), transparent 34%),
+        var(--bg);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 42px 42px;
+      opacity: 0.7;
+    }
+
+    .blob {
+      position: fixed;
+      width: 360px;
+      height: 360px;
+      border-radius: 999px;
+      filter: blur(52px);
+      opacity: 0.34;
+      animation: float 10s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    .blob.one { left: -140px; top: 110px; background: var(--accent); }
+    .blob.two { right: -150px; bottom: 30px; background: var(--accent2); animation-delay: -4s; }
+    .blob.three { left: 48%; bottom: -210px; background: var(--accent3); animation-delay: -7s; }
+
+    @keyframes float {
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to { transform: translate3d(42px, -30px, 0) scale(1.12); }
+    }
+
+    .page {
+      min-height: 100vh;
+      width: min(980px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: clamp(18px, 4vw, 52px) 0;
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+
+    .quiz-shell {
+      width: 100%;
+      min-height: min(760px, calc(100vh - 36px));
+      border: 1px solid var(--line);
+      border-radius: clamp(26px, 5vw, 42px);
+      background: linear-gradient(145deg, rgba(255,255,255,0.15), rgba(255,255,255,0.055));
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(20px);
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .topbar {
+      padding: clamp(18px, 3.5vw, 30px);
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .brand {
+      min-width: 0;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      width: fit-content;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    .pulse {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 0 8px rgba(140,255,210,0.12);
+      flex: 0 0 auto;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(24px, 4.8vw, 48px);
+      line-height: 0.98;
+      letter-spacing: -0.06em;
+    }
+
+    .gradient-text {
+      background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .step-meta {
+      justify-self: end;
+      text-align: right;
+      color: var(--muted);
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .step-number {
+      display: block;
+      color: var(--text);
+      font-size: clamp(22px, 4vw, 34px);
+      font-weight: 900;
+      letter-spacing: -0.06em;
+      margin-bottom: 2px;
+    }
+
+    .progress-wrap {
+      grid-column: 1 / -1;
+      display: grid;
+      gap: 12px;
+    }
+
+    .bar {
+      height: 10px;
+      border-radius: 99px;
+      background: rgba(255,255,255,0.1);
+      overflow: hidden;
+    }
+
+    .bar span {
+      display: block;
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transition: width 0.35s ease;
+    }
+
+    .dots {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.18);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .dot.active {
+      width: 30px;
+      background: var(--accent);
+    }
+
+    .screen-wrap {
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      padding: clamp(18px, 4vw, 40px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .screen {
+      width: 100%;
+      max-width: 820px;
+      min-height: 420px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 26px;
+    }
+
+    .screen.enter-right { animation: enterRight 0.42s cubic-bezier(.2,.8,.2,1) both; }
+    .screen.enter-left { animation: enterLeft 0.42s cubic-bezier(.2,.8,.2,1) both; }
+
+    @keyframes enterRight {
+      from { opacity: 0; transform: translateX(34px) scale(0.985); filter: blur(8px); }
+      to { opacity: 1; transform: translateX(0) scale(1); filter: blur(0); }
+    }
+
+    @keyframes enterLeft {
+      from { opacity: 0; transform: translateX(-34px) scale(0.985); filter: blur(8px); }
+      to { opacity: 1; transform: translateX(0) scale(1); filter: blur(0); }
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: clamp(42px, 9vw, 86px);
+      line-height: 0.92;
+      letter-spacing: -0.08em;
+      max-width: 760px;
+    }
+
+    .question-title {
+      margin: 0;
+      font-size: clamp(31px, 7vw, 62px);
+      line-height: 0.98;
+      letter-spacing: -0.07em;
+      max-width: 800px;
+    }
+
+    .lead {
+      margin: 0;
+      max-width: 680px;
+      font-size: clamp(18px, 3vw, 24px);
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .feature-card {
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--soft);
+      padding: 16px;
+      min-height: 104px;
+    }
+
+    .feature-card strong {
+      display: block;
+      font-size: 26px;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .feature-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .answers {
+      display: grid;
+      gap: 12px;
+    }
+
+    .answer {
+      position: relative;
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      gap: 13px;
+      align-items: center;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: rgba(255,255,255,0.075);
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+      user-select: none;
+    }
+
+    .answer:hover {
+      transform: translateY(-2px);
+      border-color: rgba(140,255,210,0.55);
+      background: rgba(255,255,255,0.12);
+    }
+
+    .answer input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .letter {
+      width: 48px;
+      height: 48px;
+      border-radius: 17px;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid var(--line);
+    }
+
+    .answer-text {
+      font-size: clamp(15px, 2.5vw, 18px);
+      line-height: 1.35;
+    }
+
+    .answer.selected {
+      border-color: rgba(140,255,210,0.9);
+      background: linear-gradient(135deg, rgba(140,255,210,0.22), rgba(255,122,217,0.12));
+      transform: translateY(-2px);
+    }
+
+    .answer.selected .letter {
+      background: var(--accent);
+      color: var(--dark);
+      border-color: transparent;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 2px;
+    }
+
+    .actions.center { justify-content: flex-start; }
+
+    button {
+      border: 0;
+      border-radius: 18px;
+      padding: 15px 20px;
+      color: var(--dark);
+      background: var(--accent);
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+      min-height: 52px;
+      font-size: 15px;
+    }
+
+    button:hover { transform: translateY(-2px); }
+    button.secondary { background: rgba(255,255,255,0.11); color: var(--text); border: 1px solid var(--line); }
+    button:disabled { opacity: 0.38; cursor: not-allowed; transform: none; }
+
+    .microcopy {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .result-card {
+      border: 1px solid var(--line);
+      border-radius: 30px;
+      background: linear-gradient(145deg, rgba(140,255,210,0.15), rgba(255,122,217,0.11), rgba(255,255,255,0.07));
+      padding: clamp(22px, 4vw, 38px);
+    }
+
+    .result-card h2 {
+      margin: 0 0 14px;
+      font-size: clamp(38px, 7vw, 72px);
+      line-height: 0.94;
+      letter-spacing: -0.075em;
+    }
+
+    .result-card p {
+      color: var(--muted);
+      font-size: clamp(17px, 2.6vw, 20px);
+      line-height: 1.5;
+      max-width: 760px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .chip {
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255,255,255,0.07);
+      font-size: 14px;
+    }
+
+    .shake { animation: shake 0.25s ease both; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    @media (max-width: 760px) {
+      .page {
+        width: min(100% - 18px, 980px);
+        padding: 9px 0;
+        align-items: start;
+      }
+
+      .quiz-shell {
+        min-height: calc(100vh - 18px);
+        border-radius: 28px;
+      }
+
+      .topbar {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      .step-meta {
+        justify-self: start;
+        text-align: left;
+        display: flex;
+        gap: 10px;
+        align-items: baseline;
+      }
+
+      .feature-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .screen {
+        min-height: 0;
+        gap: 22px;
+      }
+
+      .answer {
+        grid-template-columns: 42px 1fr;
+        border-radius: 21px;
+      }
+
+      .letter {
+        width: 42px;
+        height: 42px;
+        border-radius: 15px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .screen-wrap {
+        padding: 18px;
+        align-items: start;
+      }
+
+      .feature-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .feature-card {
+        min-height: auto;
+      }
+
+      .actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+      }
+
+      .actions.center {
+        flex-direction: column;
+      }
+
+      button {
+        width: 100%;
+      }
+
+      .dots {
+        gap: 6px;
+      }
+
+      .dot {
+        width: 7px;
+        height: 7px;
+      }
+
+      .dot.active {
+        width: 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="blob one"></div>
+  <div class="blob two"></div>
+  <div class="blob three"></div>
+
+  <main class="page">
+    <section class="quiz-shell" aria-label="Studiengang-Kompass Quiz">
+      <header class="topbar">
+        <div class="brand">
+          <div class="eyebrow"><span class="pulse"></span> Interaktiver Studiengang-Kompass</div>
+          <h1>Dein <span class="gradient-text">Studiengang</span> in 90 Sekunden.</h1>
+        </div>
+
+        <div class="step-meta" aria-live="polite">
+          <span class="step-number" id="quizStepNumber">Start</span>
+          <span id="quizStepText">Onboarding</span>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="bar" aria-hidden="true"><span id="quizBarFill"></span></div>
+          <div class="dots" id="quizDots" aria-hidden="true"></div>
+        </div>
+      </header>
+
+      <div class="screen-wrap">
+        <div class="screen enter-right" id="quizScreen"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var TOTAL_STEPS = 7;
+      var INTRO_STEP = 0;
+      var RESULT_STEP = 6;
+
+      var quizQuestions = [
+        {
+          q: "Was interessiert dich am meisten?",
+          a: [
+            ["A", "Unternehmen, Management und wirtschaftliche Entscheidungen"],
+            ["B", "Lieferketten, Transport und internationale Abläufe"],
+            ["C", "Gesellschaft, Verwaltung und öffentliche Aufgaben"],
+            ["D", "Energie, Nachhaltigkeit und Zukunftstechnologien"]
+          ]
+        },
+        {
+          q: "In welchen Bereichen würdest du später gerne mitarbeiten?",
+          a: [
+            ["A", "Unternehmen erfolgreicher machen"],
+            ["B", "Warenströme weltweit effizienter und nachhaltiger organisieren"],
+            ["C", "Städte, Behörden oder öffentliche Einrichtungen gestalten"],
+            ["D", "Die Energiewende aktiv mitgestalten"]
+          ]
+        },
+        {
+          q: "Was passt am Ehesten zu dir?",
+          a: [
+            ["A", "Ich möchte breit aufgestellt sein und viele Möglichkeiten haben"],
+            ["B", "Ich mag Planung, praktische Abläufe und internationale Zusammenhänge"],
+            ["C", "Ich interessiere mich für Politik, Verwaltung und Menschen"],
+            ["D", "Ich finde Klima, Energie und Wirtschaft spannend"]
+          ]
+        },
+        {
+          q: "Welche Themen klingen für dich am spannendsten?",
+          a: [
+            ["A", "Marketing, Personal, Finanzen oder Unternehmensführung"],
+            ["B", "Supply Chain, Einkauf, Transport oder Nachhaltigkeit in der Logistik"],
+            ["C", "Öffentliche Verwaltung, Recht, Digitalisierung und Gemeinwohl"],
+            ["D", "Energiemärkte, erneuerbare Energien und nachhaltiges Wirtschaften"]
+          ]
+        },
+        {
+          q: "Wo siehst du dich später eher?",
+          a: [
+            ["A", "In einem Unternehmen, Start-up oder im Management"],
+            ["B", "In Logistik, Handel, Industrie oder internationalem Supply Chain Management"],
+            ["C", "In einer Kommune, Behörde, öffentlichen Organisation oder Beratung"],
+            ["D", "In Energieunternehmen, Nachhaltigkeitsprojekten oder Umwelt-/Energiewirtschaft"]
+          ]
+        }
+      ];
+
+      var quizResults = {
+        A: {
+          title: "BWL",
+          text: "Du möchtest wirtschaftliche Zusammenhänge verstehen und dir viele berufliche Möglichkeiten offenhalten. BWL passt gut, wenn du dich für Unternehmen, Management, Marketing, Personal oder Finanzen interessierst.",
+          chips: ["Management", "Marketing", "Finanzen", "Unternehmen"]
+        },
+        B: {
+          title: "Logistik Management",
+          text: "Du denkst gerne strukturiert, interessierst dich dafür, wie Produkte, Waren und Informationen weltweit bewegt werden, und wie das effizient und nachhaltig gestaltet werden kann. Logistik Management passt gut, wenn du Planung, Prozesse und internationale Zusammenhänge spannend findest.",
+          chips: ["Supply Chain", "Einkauf", "Transport", "Prozesse"]
+        },
+        C: {
+          title: "Public Management",
+          text: "Du möchtest verstehen, wie Verwaltung, Politik und öffentliche Organisationen funktionieren. Public Management passt gut, wenn du dich für gesellschaftliche Themen interessierst und später etwas im öffentlichen Bereich bewegen möchtest.",
+          chips: ["Verwaltung", "Recht", "Digitalisierung", "Gemeinwohl"]
+        },
+        D: {
+          title: "Energiewirtschaft",
+          text: "Du interessierst dich für Energie, Nachhaltigkeit und wirtschaftliche Zukunftsfragen. Energiewirtschaft passt gut, wenn du die Energiewende verstehen und aktiv mitgestalten möchtest.",
+          chips: ["Energie", "Nachhaltigkeit", "Erneuerbare", "Zukunft"]
+        }
+      };
+
+      var currentStep = INTRO_STEP;
+      var selectedAnswers = [null, null, null, null, null];
+      var lastDirection = "right";
+
+      var screen = document.getElementById("quizScreen");
+      var stepNumber = document.getElementById("quizStepNumber");
+      var stepText = document.getElementById("quizStepText");
+      var barFill = document.getElementById("quizBarFill");
+      var dots = document.getElementById("quizDots");
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/\"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      function getQuestionIndexFromStep(step) {
+        return step - 1;
+      }
+
+      function getProgressPercent(step) {
+        return Math.round((step / (TOTAL_STEPS - 1)) * 100);
+      }
+
+      function getWinningLetters(answers) {
+        var score = { A: 0, B: 0, C: 0, D: 0 };
+        var winners = [];
+        var maxScore = 0;
+        var i;
+        var key;
+
+        for (i = 0; i < answers.length; i++) {
+          if (score.hasOwnProperty(answers[i])) {
+            score[answers[i]] += 1;
+          }
+        }
+
+        maxScore = Math.max(score.A, score.B, score.C, score.D);
+
+        for (key in score) {
+          if (score.hasOwnProperty(key) && score[key] === maxScore) {
+            winners.push(key);
+          }
+        }
+
+        return winners;
+      }
+
+      function renderDots() {
+        var html = "";
+        var i;
+
+        for (i = 0; i < TOTAL_STEPS; i++) {
+          html += "<span class='dot" + (i === currentStep ? " active" : "") + "'></span>";
+        }
+
+        dots.innerHTML = html;
+      }
+
+      function updateTopbar() {
+        if (currentStep === INTRO_STEP) {
+          stepNumber.textContent = "Start";
+          stepText.textContent = "Onboarding";
+        } else if (currentStep === RESULT_STEP) {
+          stepNumber.textContent = "Fertig";
+          stepText.textContent = "Dein Ergebnis";
+        } else {
+          stepNumber.textContent = "0" + currentStep;
+          stepText.textContent = "Frage " + currentStep + " von 5";
+        }
+
+        barFill.style.width = getProgressPercent(currentStep) + "%";
+        renderDots();
+      }
+
+      function renderIntro() {
+        return "" +
+          "<div>" +
+            "<h2 class='hero-title'>Bereit für deinen <span class='gradient-text'>Studiengang-Match</span>?</h2>" +
+            "<p class='lead'>Du klickst dich durch fünf kurze Fenster. Am Ende bekommst du eine erste Orientierung, welcher Bereich am besten zu deinen Interessen passt.</p>" +
+          "</div>" +
+          "<div class='feature-grid'>" +
+            "<div class='feature-card'><strong>01</strong><span>Interessen einschätzen</span></div>" +
+            "<div class='feature-card'><strong>02</strong><span>Stärken erkennen</span></div>" +
+            "<div class='feature-card'><strong>03</strong><span>Richtung finden</span></div>" +
+            "<div class='feature-card'><strong>04</strong><span>Match erhalten</span></div>" +
+          "</div>" +
+          "<div class='actions center'>" +
+            "<button type='button' id='quizStartBtn'>Quiz starten</button>" +
+            "<span class='microcopy'>Ohne Anmeldung. Keine Speicherung deiner Antworten.</span>" +
+          "</div>";
+      }
+
+      function renderQuestion() {
+        var questionIndex = getQuestionIndexFromStep(currentStep);
+        var item = quizQuestions[questionIndex];
+        var html = "";
+        var i;
+        var letter;
+        var text;
+        var selectedClass;
+        var checked;
+
+        html += "<div>";
+        html += "<h2 class='question-title'>" + escapeHtml(item.q) + "</h2>";
+        html += "<p class='lead'>Wähle die Antwort, die spontan am besten passt.</p>";
+        html += "</div>";
+
+        html += "<div class='answers' id='quizAnswers'>";
+
+        for (i = 0; i < item.a.length; i++) {
+          letter = item.a[i][0];
+          text = item.a[i][1];
+          selectedClass = selectedAnswers[questionIndex] === letter ? " selected" : "";
+          checked = selectedAnswers[questionIndex] === letter ? " checked" : "";
+
+          html += "<label class='answer" + selectedClass + "'>";
+          html += "<input type='radio' name='quizAnswer' value='" + escapeHtml(letter) + "'" + checked + ">";
+          html += "<span class='letter'>" + escapeHtml(letter) + "</span>";
+          html += "<span class='answer-text'>" + escapeHtml(text) + "</span>";
+          html += "</label>";
+        }
+
+        html += "</div>";
+
+        html += "<div class='actions'>";
+        html += "<button type='button' class='secondary' id='quizBackBtn'>Zurück</button>";
+        html += "<button type='button' id='quizNextBtn'>" + (currentStep === 5 ? "Ergebnis anzeigen" : "Weiter") + "</button>";
+        html += "</div>";
+
+        return html;
+      }
+
+      function renderResult() {
+        var winners = getWinningLetters(selectedAnswers);
+        var headline = winners.length === 1 ? "Dein Match: " + quizResults[winners[0]].title : "Du hast mehrere starke Matches";
+        var html = "";
+        var w;
+        var c;
+        var result;
+
+        html += "<div class='result-card'>";
+        html += "<h2>" + escapeHtml(headline) + "</h2>";
+
+        for (w = 0; w < winners.length; w++) {
+          result = quizResults[winners[w]];
+          html += "<p><strong>" + escapeHtml(result.title) + ":</strong> " + escapeHtml(result.text) + "</p>";
+          html += "<div class='chips'>";
+
+          for (c = 0; c < result.chips.length; c++) {
+            html += "<span class='chip'>" + escapeHtml(result.chips[c]) + "</span>";
+          }
+
+          html += "</div>";
+        }
+
+        html += "</div>";
+        html += "<div class='actions'>";
+        html += "<button type='button' class='secondary' id='quizResultBackBtn'>Zurück</button>";
+        html += "<button type='button' id='quizRestartBtn'>Quiz neu starten</button>";
+        html += "</div>";
+
+        return html;
+      }
+
+      function renderScreen() {
+        updateTopbar();
+
+        screen.className = "screen enter-" + lastDirection;
+
+        if (currentStep === INTRO_STEP) {
+          screen.innerHTML = renderIntro();
+          bindIntroEvents();
+        } else if (currentStep === RESULT_STEP) {
+          screen.innerHTML = renderResult();
+          bindResultEvents();
+        } else {
+          screen.innerHTML = renderQuestion();
+          bindQuestionEvents();
+        }
+      }
+
+      function goToStep(nextStep, direction) {
+        if (nextStep < INTRO_STEP || nextStep > RESULT_STEP) {
+          return;
+        }
+
+        currentStep = nextStep;
+        lastDirection = direction || "right";
+        renderScreen();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function markSelected() {
+        var labels = screen.querySelectorAll(".answer");
+        var selected = screen.querySelector("input[name='quizAnswer']:checked");
+        var i;
+
+        for (i = 0; i < labels.length; i++) {
+          labels[i].classList.remove("selected");
+        }
+
+        if (selected && selected.parentElement) {
+          selected.parentElement.classList.add("selected");
+        }
+      }
+
+      function shakeAnswers() {
+        var answers = document.getElementById("quizAnswers");
+        if (!answers) {
+          return;
+        }
+
+        answers.classList.remove("shake");
+        answers.offsetHeight;
+        answers.classList.add("shake");
+      }
+
+      function bindIntroEvents() {
+        document.getElementById("quizStartBtn").addEventListener("click", function () {
+          goToStep(1, "right");
+        });
+      }
+
+      function bindQuestionEvents() {
+        var questionIndex = getQuestionIndexFromStep(currentStep);
+        var inputs = screen.querySelectorAll("input[name='quizAnswer']");
+        var backBtn = document.getElementById("quizBackBtn");
+        var nextBtn = document.getElementById("quizNextBtn");
+        var i;
+
+        for (i = 0; i < inputs.length; i++) {
+          inputs[i].addEventListener("change", function () {
+            selectedAnswers[questionIndex] = this.value;
+            markSelected();
+          });
+        }
+
+        backBtn.addEventListener("click", function () {
+          goToStep(currentStep - 1, "left");
+        });
+
+        nextBtn.addEventListener("click", function () {
+          var selected = screen.querySelector("input[name='quizAnswer']:checked");
+
+          if (!selected) {
+            shakeAnswers();
+            return;
+          }
+
+          selectedAnswers[questionIndex] = selected.value;
+          goToStep(currentStep + 1, "right");
+        });
+      }
+
+      function bindResultEvents() {
+        document.getElementById("quizResultBackBtn").addEventListener("click", function () {
+          goToStep(5, "left");
+        });
+
+        document.getElementById("quizRestartBtn").addEventListener("click", function () {
+          selectedAnswers = [null, null, null, null, null];
+          goToStep(INTRO_STEP, "left");
+        });
+      }
+
+      function runSelfTests() {
+        var progressStart = getProgressPercent(0);
+        var progressEnd = getProgressPercent(6);
+        var questionIndex = getQuestionIndexFromStep(3);
+        var testOne = getWinningLetters(["A", "A", "B", "C", "D"]);
+        var testTwo = getWinningLetters(["B", "B", "B", "A", "D"]);
+        var testInvalid = getWinningLetters(["A", null, "A", "X", "B"]);
+
+        console.assert(progressStart === 0, "Test fehlgeschlagen: Start-Fortschritt sollte 0 Prozent sein.");
+        console.assert(progressEnd === 100, "Test fehlgeschlagen: Ergebnis-Fortschritt sollte 100 Prozent sein.");
+        console.assert(questionIndex === 2, "Test fehlgeschlagen: Step 3 sollte Frage-Index 2 sein.");
+        console.assert(testOne.length === 1 && testOne[0] === "A", "Test fehlgeschlagen: A sollte gewinnen.");
+        console.assert(testTwo.length === 1 && testTwo[0] === "B", "Test fehlgeschlagen: B sollte gewinnen.");
+        console.assert(testInvalid.length === 1 && testInvalid[0] === "A", "Test fehlgeschlagen: Ungültige Werte sollten ignoriert werden.");
+      }
+
+      runSelfTests();
+      renderScreen();
+    })();
+  </script>
+</body>
+</html>
